@@ -1,0 +1,14 @@
+Regimented Kliff - credits and notices
+
+Original mod author: him2142.
+This packaging does not grant a new license for the author's code or artwork.
+
+Third-party components, each under its own license (full texts in this folder):
+- MinHook (BSD 2-Clause) - MinHook_LICENSE.txt, MinHook_AUTHORS.txt
+- Dear ImGui (MIT) - Dear_ImGui_LICENSE.txt
+- Cinzel font (SIL Open Font License 1.1), embedded for menu titles - Cinzel_OFL.txt
+
+Crimson Desert names, original game assets and game-derived material belong to their respective rights
+holders. Item icons are read from the installed game at run time and are not distributed. This is an
+unofficial mod and is not endorsed by the game's developer or publisher. No game executable or ASI loader
+is included.
