@@ -545,7 +545,7 @@ DWORD WINAPI InitThread(LPVOID) {
 
     FILE* f = nullptr;
     if (fopen_s(&f, (g_dir + "RegimentedKliff.log").c_str(), "w") == 0 && f) fclose(f);
-    Log("Regimented Kliff 3.0.2 starting | build=%s (PE 0x%08X)", g_rv->name, ts);
+    Log("Regimented Kliff 3.0.3 starting | build=%s (PE 0x%08X)", g_rv->name, ts);
 
     for (int i = 0; i < kCampNpcCount; ++i) g_rosterMap[kCampNpcs[i].key] = &kCampNpcs[i];
     for (int i = 0; i < kExcludedNpcCount; ++i) g_excludedSet.insert(kExcludedNpcKeys[i]);

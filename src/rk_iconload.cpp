@@ -75,24 +75,6 @@ bool IndexPackage() {
     return !g_files.empty();
 }
 
-bool Lz4(const uint8_t* s, size_t n, std::vector<uint8_t>& out, size_t expected) {
-    out.clear(); out.reserve(expected); size_t p = 0;
-    while (p < n) {
-        uint8_t t = s[p++]; size_t len = t >> 4;
-        if (len == 15) for (uint8_t b = 255; b == 255 && p < n;) { b = s[p++]; len += b; }
-        if (p + len > n || out.size() + len > expected) return false;
-        out.insert(out.end(), s + p, s + p + len); p += len;
-        if (p >= n) break;
-        if (p + 2 > n) return false;
-        size_t dist = s[p] | s[p + 1] << 8; p += 2; size_t m = t & 15;
-        if (m == 15) for (uint8_t b = 255; b == 255 && p < n;) { b = s[p++]; m += b; }
-        m += 4;
-        if (!dist || dist > out.size() || out.size() + m > expected) return false;
-        for (size_t i = 0; i < m; ++i) out.push_back(out[out.size() - dist]);
-    }
-    return out.size() == expected;
-}
-
 const char* FileFor(uint32_t key) {
     int lo = 0, hi = kItemIconCount - 1;
     while (lo <= hi) { int mid = (lo + hi) / 2; if (kItemIcons[mid].key == key) return kItemIcons[mid].file; if (kItemIcons[mid].key < key) lo = mid + 1; else hi = mid - 1; }
@@ -106,11 +88,9 @@ std::shared_ptr<Image> Load(uint32_t key) {
     char paz[32]; snprintf(paz, sizeof paz, "0012\\%u.paz", r.flags & 255);
     std::ifstream f(g_dir + paz, std::ios::binary); if (!f) return nullptr;
     std::vector<uint8_t> blob(r.comp); f.seekg(r.offset); f.read((char*)blob.data(), r.comp); if (!f) return nullptr;
-    std::vector<uint8_t> dds;
-    const uint32_t mode = (r.flags >> 16) & 15;
-    if (r.comp == r.orig) dds.swap(blob);
-    else if (mode == 2) { if (!Lz4(blob.data(), blob.size(), dds, r.orig)) return nullptr; }
-    else return nullptr;
+    // 3.0.3: the game stores item icons uncompressed; anything else is skipped (shows "No icon")
+    if (r.comp != r.orig) return nullptr;
+    std::vector<uint8_t> dds; dds.swap(blob);
     auto img = std::make_shared<Image>();
     if (!DecodeDds(dds.data(), dds.size(), img->rgba, img->w, img->h)) return nullptr;
     return img;
@@ -137,7 +117,8 @@ void Worker() {
 void Init(const std::string& gameDir, void (*log)(const char*, ...)) {
     g_dir = gameDir; if (!g_dir.empty() && g_dir.back() != '\\' && g_dir.back() != '/') g_dir += '\\';
     g_log = log; g_stop = false;
-    if (!g_worker.joinable()) g_worker = std::thread(Worker);
+    // detached at once: a joinable std::thread left at game exit aborts the process (3.0.0-3.0.2 exit crash)
+    if (!g_worker.joinable()) { g_worker = std::thread(Worker); g_worker.detach(); }
 }
 void Shutdown() {
     { std::lock_guard<std::mutex> lk(g_mu); g_stop = true; }

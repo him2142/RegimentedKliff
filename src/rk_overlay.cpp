@@ -5,10 +5,16 @@
 #include "menu_ui.h"
 #include "rk_ui.h"
 #include "rk_icon.h"
+#ifndef RK_NO_ICONS
 #include "rk_iconload.h"
+#else
+namespace rkicon { enum class State { None, Loading, Ready, Missing }; inline void Init(const std::string&, void (*)(const char*, ...)) {} inline void Shutdown() {} inline State Get(uint32_t k, const uint8_t**, int*, int*) { return k ? State::Missing : State::None; } }
+#endif
 #include "ui_common.h"
 #include "raster.h"
+#ifndef RK_NO_CINZEL
 #include "font_cinzel.inc"
+#endif
 #include "armor_catalog.h"
 #include <MinHook.h>
 #include <imgui.h>
@@ -81,6 +87,10 @@ LRESULT CALLBACK GameWndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     }
     return next ? CallWindowProcW(next, h, msg, wp, lp) : DefWindowProcW(h, msg, wp, lp);
 }
+#ifdef RK_NO_SUBCLASS
+void Unsubclass() {}
+void Subclass(HWND) {}
+#else
 void Unsubclass() {
     if (g_subclassed && g_gameProc && IsWindow(g_subclassed) &&
         (WNDPROC)GetWindowLongPtrW(g_subclassed, GWLP_WNDPROC) == GameWndProc)   // only if nobody chained after us
@@ -93,6 +103,7 @@ void Subclass(HWND game) {
     g_gameProc = (WNDPROC)SetWindowLongPtrW(game, GWLP_WNDPROC, (LONG_PTR)GameWndProc);
     g_subclassed = g_gameProc ? game : nullptr;
 }
+#endif
 
 struct FindCtx { DWORD pid; HWND best; long area; };
 BOOL CALLBACK FindGame(HWND h, LPARAM lp) {
@@ -109,7 +120,11 @@ HWND GameWindow() {
     HWND fg = GetForegroundWindow(); DWORD pid = 0; if (fg) GetWindowThreadProcessId(fg, &pid);
     if (fg && pid == GetCurrentProcessId() && fg != g_ovl && !GetWindow(fg, GW_OWNER) &&
         !(GetWindowLongPtrW(fg, GWL_EXSTYLE) & (WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE))) return fg;
+#ifdef RK_NO_SUBCLASS
+    return nullptr;
+#else
     FindCtx c{GetCurrentProcessId(), nullptr, 0}; EnumWindows(FindGame, (LPARAM)&c); return c.best;
+#endif
 }
 // 3.0.1: "NTM_MiddleCitizen_7439" -> "Middle Citizen" (internal names of unnamed NPCs)
 std::string Pretty(const std::string& in) {
@@ -170,10 +185,15 @@ void BuildFonts(float s) {
     static const char* const kSans[] = {"segoeui.ttf", "arial.ttf", nullptr};
     static const char* const kBold[] = {"seguisb.ttf", "segoeuib.ttf", "arialbd.ttf", nullptr};
     uic::F.body = sys(kSans, 18 * s); uic::F.small = sys(kSans, 15 * s); uic::F.big = sys(kBold, 24 * s);
+#ifdef RK_NO_CINZEL
+    static const char* const kSerif[] = {"georgia.ttf", "pala.ttf", "times.ttf", nullptr};
+    uic::F.title = sys(kSerif, 34 * s); uic::F.caps = sys(kSerif, 13 * s); uic::F.tab = sys(kSerif, 22 * s);
+#else
     ImFontConfig c; c.FontDataOwnedByAtlas = false; c.OversampleH = 2; c.OversampleV = 1;
     uic::F.title = io.Fonts->AddFontFromMemoryTTF((void*)kCinzelTtf, (int)sizeof kCinzelTtf, 34 * s, &c);
     uic::F.caps = io.Fonts->AddFontFromMemoryTTF((void*)kCinzelTtf, (int)sizeof kCinzelTtf, 13 * s, &c);
     uic::F.tab = io.Fonts->AddFontFromMemoryTTF((void*)kCinzelTtf, (int)sizeof kCinzelTtf, 22 * s, &c);
+#endif
     io.FontDefault = uic::F.body;
     unsigned char* px; int w, h; io.Fonts->GetTexDataAsRGBA32(&px, &w, &h);
 }
@@ -299,7 +319,10 @@ DWORD WINAPI UiThread(LPVOID) {
         if (input || now - lastData >= 250) {
             lastData = now;
             int mode; uint32_t key; rkui::CurrentTarget(&mode, &key);
-            v = rkui::View{}; v.nov30 = g_isNov30; v.version = "3.0.2"; v.nearby = &nearby;
+            v = rkui::View{}; v.nov30 = g_isNov30; v.version = "3.0.3"; v.nearby = &nearby;
+#ifdef RK_NO_ICONS
+            v.icons = false;
+#endif
             GroupPreset gp{}; if (g_cb.getPreset && !(mode == -2 && !key)) g_cb.getPreset(mode, key, &gp);
             for (int s = 0; s < kSlotCount; ++s) v.slotItem[s] = gp.itemIdx[s];
             if (mode == 0 && g_cb.getPreset)

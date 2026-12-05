@@ -1,4 +1,4 @@
-# Regimented Kliff 3.0.2 - source
+# Regimented Kliff 3.0.3 - source
 
 Crimson Desert ASI mod by him2142: an in-game menu that changes the outfits of loaded NPCs
 (one NPC, the Greymane camp groups, or everyone nearby).

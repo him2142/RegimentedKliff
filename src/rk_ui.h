@@ -26,6 +26,7 @@ struct View {
     bool nov30 = true;                                  // which item index column to use
     std::string previewNpc;                             // NPC that shows the live preview ("" = none)
     bool iconReady = false, iconMissing = false;        // host state of the requested icon
+    bool icons = true;                                  // 3.0.3: false = no item card
     const char* version = "";
 };
 

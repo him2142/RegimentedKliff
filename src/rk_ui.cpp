@@ -345,7 +345,7 @@ Out Frame(const Input& in, const TextInput& text, const View& v, ImDrawList* dl,
         if (canPreview && st.settle >= .25f && o.applySlot < 0 && (!st.previewSent || st.previewIdx != want || st.previewSlot != st.listSlot)) {
             o.previewSlot = st.listSlot; o.previewIdx = want; st.previewSent = true; st.previewSlot = st.listSlot; st.previewIdx = want;
         }
-        if (r.id >= 0) o.iconItemKey = kArmorCatalog[r.id].key;
+        if (r.id >= 0 && v.icons) o.iconItemKey = kArmorCatalog[r.id].key;
     }
 
     st.rootTimer += st.dt; st.childTimer += st.dt;
@@ -412,6 +412,7 @@ Out Frame(const Input& in, const TextInput& text, const View& v, ImDrawList* dl,
             p.pos.y = mid + (p.pos.y - mid) * (1 - .10f * tx); p.pos.x = a.x + (p.pos.x - a.x) * (.9f + .1f * ease);
         }
         // icon card, flat, beside the list
+        if (v.icons) {
         const float cx = 985 * S, cy = 150 * S, cw = 300 * S, box = cw - 56 * S;
         std::string name = r.id >= 0 ? r.name : "Original gear";
         float nameH = WrappedH(F.body, name, cw - 56 * S);
@@ -428,6 +429,7 @@ Out Frame(const Input& in, const TextInput& text, const View& v, ImDrawList* dl,
         Unfold(dl, cstart, ca, cb, st.childTimer);
         if (st.childTimer >= .46f && r.id >= 0 && v.iconReady && !v.iconMissing) {
             st.iconShown = true; st.ix = ba.x + 6 * S; st.iy = ba.y + 6 * S; st.iw = box - 12 * S; st.ih = box - 12 * S;
+        }
         }
     }
 
